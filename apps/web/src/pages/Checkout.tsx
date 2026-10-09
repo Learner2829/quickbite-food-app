@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
+import { LiveMap } from "../components/LiveMap";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { money } from "../format";
+import { getCurrentPosition, reverseGeocode, type GeoCoords } from "../geo";
 
 const TAX_RATE = 0.08;
 
@@ -19,6 +21,9 @@ export function Checkout() {
   const [line1, setLine1] = useState(defaultAddress?.line1 ?? "");
   const [city, setCity] = useState(defaultAddress?.city ?? "");
   const [postalCode, setPostalCode] = useState(defaultAddress?.postalCode ?? "");
+  const [coords, setCoords] = useState<GeoCoords | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash on delivery");
   const [couponCode, setCouponCode] = useState("");
   const [notes, setNotes] = useState("");
@@ -32,6 +37,31 @@ export function Checkout() {
     const computedTax = Math.round(subtotal * TAX_RATE * 100) / 100;
     return { tax: computedTax, total: subtotal + deliveryFee + computedTax };
   }, [subtotal, deliveryFee]);
+
+  const useLiveLocation = async () => {
+    setLocError("");
+    setError("");
+    setLocating(true);
+    try {
+      const point = await getCurrentPosition();
+      // No GPS fix -> tell the customer instead of silently using a stale point.
+      if (!point) {
+        setLocError("We couldn't get your location. Turn on GPS and allow location access.");
+        return;
+      }
+      setCoords(point);
+      setAddressMode("new");
+
+      // Best-effort human-readable address; coordinates are always kept regardless.
+      const geo = await reverseGeocode(point);
+      const fallbackLine1 = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+      setLine1((prev) => geo?.line1 ?? (prev.trim() || fallbackLine1));
+      setCity((prev) => geo?.city ?? (prev.trim() || "Live location"));
+      if (geo?.postalCode) setPostalCode(geo.postalCode);
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -48,7 +78,14 @@ export function Checkout() {
         addressId: addressMode === "new" ? undefined : addressMode,
         address:
           addressMode === "new"
-            ? { line1, city, postalCode: postalCode || undefined, label: "Delivery" }
+            ? {
+                line1,
+                city,
+                postalCode: postalCode || undefined,
+                label: coords ? "Live location" : "Delivery",
+                lat: coords?.lat,
+                lng: coords?.lng
+              }
             : undefined,
         paymentMethod,
         notes: notes || undefined,
@@ -95,7 +132,10 @@ export function Checkout() {
                       type="radio"
                       name="address"
                       checked={addressMode === address.id}
-                      onChange={() => setAddressMode(address.id)}
+                      onChange={() => {
+                        setAddressMode(address.id);
+                        setCoords(null);
+                      }}
                     />
                     <span>
                       {address.label ? `${address.label} · ` : ""}
@@ -112,6 +152,38 @@ export function Checkout() {
                   />
                   <span>Use a new address</span>
                 </label>
+              </div>
+            )}
+
+            <div className="live-location">
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={useLiveLocation}
+                disabled={locating}
+              >
+                {locating ? "Locating…" : "📡 Use my live location"}
+              </button>
+              {coords && (
+                <span className="live-location__pinned">
+                  <span className="badge badge--live">Pinned</span>
+                  <code>
+                    {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                  </code>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => setCoords(null)}
+                  >
+                    Clear
+                  </button>
+                </span>
+              )}
+            </div>
+            {locError && <p className="alert alert--error">{locError}</p>}
+            {coords && (
+              <div className="live-location__map">
+                <LiveMap origin={null} destination={coords} rider={null} height={180} />
               </div>
             )}
 

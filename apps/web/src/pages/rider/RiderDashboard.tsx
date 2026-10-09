@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import { formatDate, money, orderStatusLabel, statusClass } from "../../format";
-import type { Address, RiderDelivery, RiderProfile, RiderStats } from "../../types";
+import { getCurrentPosition } from "../../geo";
+import type {
+  Address,
+  RiderDelivery,
+  RiderNavigation,
+  RiderProfile,
+  RiderStats
+} from "../../types";
 
 const formatAddress = (address?: Address | null) => {
   if (!address) return "No address on file";
@@ -10,14 +17,47 @@ const formatAddress = (address?: Address | null) => {
     .join(", ");
 };
 
+/** Orders for which the server exposes (and authorizes) a navigation route. */
+const NAVIGATABLE_STATUSES = ["APPROVED", "ASSIGNED"];
+
 const nextAction = (status: string): { label: string; to: string } | null => {
-  if (["PENDING", "ACCEPTED", "PREPARING", "READY"].includes(status)) {
+  if (["PENDING", "APPROVED", "ASSIGNED", "ACCEPTED", "PREPARING", "READY"].includes(status)) {
     return { label: "Mark picked up", to: "PICKED_UP" };
   }
   if (status === "PICKED_UP") return { label: "Start delivery", to: "OUT_FOR_DELIVERY" };
   if (status === "OUT_FOR_DELIVERY") return { label: "Mark delivered", to: "DELIVERED" };
   return null;
 };
+
+/**
+ * Opens Google Maps. The official https URL is a universal link and hands off
+ * to the native app on mobile; if that does not happen we try the `comgooglemaps://`
+ * deep-link, then finally fall back to the browser URL.
+ */
+function openGoogleMaps(navigation: RiderNavigation) {
+  const isMobile =
+    typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  if (!isMobile) {
+    window.open(navigation.webUrl, "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  const fallback = window.setTimeout(() => {
+    if (document.visibilityState === "visible") {
+      window.location.href = navigation.webUrl;
+    }
+  }, 1500);
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.visibilityState === "hidden") window.clearTimeout(fallback);
+    },
+    { once: true }
+  );
+  window.location.href = navigation.appUrl;
+}
+
 
 export function RiderDashboard() {
   const [rider, setRider] = useState<RiderProfile | null>(null);
@@ -179,6 +219,26 @@ export function RiderDashboard() {
     }
   };
 
+  /** Captures GPS at tap time, asks the server for an authorized route, opens Maps. */
+  const navigate = async (id: string) => {
+    setBusy(id);
+    setError("");
+    try {
+      const coords = await getCurrentPosition({ timeout: 8000 });
+      // No GPS fix (permission denied or location services off) -> do not open Maps.
+      if (!coords) {
+        setError("Turn on location/GPS to start navigation.");
+        return;
+      }
+      const { navigation } = await api.riderNavigation(id, coords);
+      openGoogleMaps(navigation);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+
   const activeAssigned = assigned.filter(
     (order) => !["DELIVERED", "CANCELLED"].includes(order.status)
   );
@@ -278,9 +338,20 @@ export function RiderDashboard() {
                   <div className="delivery__foot">
                     <span className="price">{money(order.total)}</span>
                     <span className="muted">{order.paymentMethod}</span>
-                    {action && (
+                    {NAVIGATABLE_STATUSES.includes(order.status) && (
                       <button
                         className="btn btn--primary btn--sm"
+                        type="button"
+                        data-testid={`navigate-${order.id}`}
+                        disabled={busy === order.id}
+                        onClick={() => navigate(order.id)}
+                      >
+                        {busy === order.id ? "…" : "🧭 Navigate"}
+                      </button>
+                    )}
+                    {action && (
+                      <button
+                        className="btn btn--ghost btn--sm"
                         type="button"
                         disabled={busy === order.id}
                         onClick={() => advance(order.id, action.to)}

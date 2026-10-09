@@ -218,6 +218,18 @@ export interface RiderDelivery {
   customer?: { id: string; name: string; phone?: string | null } | null;
 }
 
+/** Server-authorized delivery route returned by GET /rider/deliveries/:id/navigation. */
+export interface RiderNavigation {
+  orderId: string;
+  status: string;
+  travelMode: string;
+  origin: { lat: number; lng: number } | null;
+  pickup: { lat?: number | null; lng?: number | null; address?: string | null } | null;
+  drop: { lat?: number | null; lng?: number | null; address?: string | null } | null;
+  webUrl: string;
+  appUrl: string;
+}
+
 /* ----------------------------- Live tracking ----------------------------- */
 
 export interface GeoPoint {

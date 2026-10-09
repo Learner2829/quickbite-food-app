@@ -13,6 +13,8 @@ router.use(requireAuth);
 
 const ORDER_STATUSES = [
   "PENDING",
+  "APPROVED",
+  "ASSIGNED",
   "ACCEPTED",
   "PREPARING",
   "READY",
@@ -262,6 +264,7 @@ router.patch(
       where: { id: order.id },
       data: {
         status,
+        approvedAt: status === "APPROVED" ? order.approvedAt ?? new Date() : order.approvedAt,
         deliveredAt: status === "DELIVERED" ? new Date() : order.deliveredAt,
         paymentStatus:
           status === "DELIVERED" && order.paymentMethod.toLowerCase().includes("cash")

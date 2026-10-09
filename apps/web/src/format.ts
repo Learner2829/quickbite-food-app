@@ -24,6 +24,8 @@ export const formatDate = (iso: string) =>
 
 export const ORDER_STATUSES = [
   "PENDING",
+  "APPROVED",
+  "ASSIGNED",
   "ACCEPTED",
   "PREPARING",
   "READY",

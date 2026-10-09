@@ -11,6 +11,8 @@ router.use(requireAuth, requireRole("ADMIN", "OWNER"));
 
 const ORDER_STATUSES = [
   "PENDING",
+  "APPROVED",
+  "ASSIGNED",
   "ACCEPTED",
   "PREPARING",
   "READY",
@@ -37,7 +39,11 @@ router.get(
       prisma.order.count(),
       prisma.order.count({ where: { status: "PENDING" } }),
       prisma.order.count({
-        where: { status: { in: ["ACCEPTED", "PREPARING", "READY", "PICKED_UP", "OUT_FOR_DELIVERY"] } }
+        where: {
+          status: {
+            in: ["APPROVED", "ASSIGNED", "ACCEPTED", "PREPARING", "READY", "PICKED_UP", "OUT_FOR_DELIVERY"]
+          }
+        }
       }),
       prisma.riderProfile.count({ where: { isAvailable: true } }),
       prisma.riderProfile.count(),
@@ -374,11 +380,22 @@ router.patch(
       });
     }
 
+    // Allocation advances the lifecycle: APPROVED (or PENDING) -> ASSIGNED.
+    // Unassigning rolls an ASSIGNED order back to APPROVED so it can be reallocated.
+    let status = order.status;
+    if (riderId && ["PENDING", "APPROVED"].includes(order.status)) {
+      status = "ASSIGNED";
+    } else if (!riderId && order.status === "ASSIGNED") {
+      status = "APPROVED";
+    }
+
     const updated = await prisma.order.update({
       where: { id: order.id },
       data: {
         riderId: riderId ?? null,
-        statusHistory: { create: { status: order.status, note } }
+        status,
+        assignedAt: riderId ? new Date() : null,
+        statusHistory: { create: { status, note } }
       },
       include: { rider: { include: { user: { select: { name: true } } } } }
     });
@@ -402,6 +419,7 @@ router.patch(
       where: { id: order.id },
       data: {
         status,
+        approvedAt: status === "APPROVED" ? order.approvedAt ?? new Date() : order.approvedAt,
         deliveredAt: status === "DELIVERED" ? new Date() : order.deliveredAt,
         paymentStatus:
           status === "DELIVERED" && order.paymentMethod.toLowerCase().includes("cash")

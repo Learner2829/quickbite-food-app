@@ -132,6 +132,8 @@ model Order {
   paymentMethod String
   notes         String?
   placedAt      DateTime      @default(now())
+  approvedAt    DateTime?
+  assignedAt    DateTime?
   deliveredAt   DateTime?
 
   items         OrderItem[]

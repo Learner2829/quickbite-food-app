@@ -113,7 +113,7 @@ async function main() {
   });
 
   const rider1Profile = await prisma.riderProfile.create({
-    data: { userId: rider.id, vehicle: "Scooter", isAvailable: true, currentLat: 23.0328, currentLng: 72.556 }
+    data: { userId: rider.id, vehicle: "Scooter", isAvailable: true, currentLat: 23.0449, currentLng: 72.5945 }
   });
   const rider2Profile = await prisma.riderProfile.create({
     data: { userId: rider2.id, vehicle: "Bicycle", isAvailable: true, currentLat: 23.036, currentLng: 72.507 }
@@ -226,6 +226,18 @@ async function main() {
     ],
     status: "PENDING",
     minutesAgo: 10
+  });
+
+  // Approved by the admin and allocated to rider 1 - the Navigate button demo.
+  await makeOrder({
+    restaurant: kitchen,
+    selections: [
+      { item: pick(kitchenDbItems, "Pepperoni Pizza"), qty: 1 },
+      { item: pick(kitchenDbItems, "Tiramisu"), qty: 2 }
+    ],
+    status: "ASSIGNED",
+    riderProfileId: rider1Profile.id,
+    minutesAgo: 6
   });
 
   // Assigned to rider 1, still being prepared.

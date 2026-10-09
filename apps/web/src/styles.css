@@ -813,6 +813,16 @@ code {
   color: #a16207;
 }
 
+.badge--approved {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.badge--assigned {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
 .badge--accepted,
 .badge--preparing {
   background: #dbeafe;
@@ -917,6 +927,34 @@ code {
 
 .radio input {
   accent-color: var(--brand);
+}
+
+.live-location {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.live-location__pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-location__pinned code {
+  font-size: 0.82rem;
+  background: #f3f4f6;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.live-location__map {
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .summary {

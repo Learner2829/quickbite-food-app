@@ -12,6 +12,7 @@ import type {
   Restaurant,
   RestaurantDetail,
   RiderDelivery,
+  RiderNavigation,
   RiderProfile,
   RiderStats,
   StatusEvent,
@@ -91,6 +92,8 @@ export const api = {
       city: string;
       postalCode?: string;
       label?: string;
+      lat?: number;
+      lng?: number;
     };
     paymentMethod: string;
     notes?: string;
@@ -206,6 +209,14 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status, note })
     }),
+
+  riderNavigation: (id: string, coords: { lat: number; lng: number }) =>
+    request<{ navigation: RiderNavigation }>(
+      `/rider/deliveries/${id}/navigation${query({
+        lat: String(coords.lat),
+        lng: String(coords.lng)
+      })}`
+    ),
 
   riderSetAvailability: (isAvailable: boolean) =>
     request<{ rider: RiderProfile }>("/rider/availability", {

@@ -13,6 +13,7 @@
     "preview:web": "npm run preview -w @quickbite/web",
     "db:push": "npm run db:push -w @quickbite/api",
     "db:seed": "npm run seed -w @quickbite/api",
+    "test": "npm run test -w @quickbite/api",
     "setup": "npm install && npm run db:push && npm run db:seed",
     "icons": "node apps/web/scripts/generate-icons.mjs"
   },
