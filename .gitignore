@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+*.log
+.env
+.env.local
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+.DS_Store
+coverage/
+.vite/

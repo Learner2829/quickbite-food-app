@@ -1,0 +1,22 @@
+{
+  "name": "quickbite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QuickBite - full-stack food delivery platform (monorepo)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @quickbite/api",
+    "dev:web": "npm run dev -w @quickbite/web",
+    "build:web": "npm run build -w @quickbite/web",
+    "preview:web": "npm run preview -w @quickbite/web",
+    "db:push": "npm run db:push -w @quickbite/api",
+    "db:seed": "npm run seed -w @quickbite/api",
+    "setup": "npm install && npm run db:push && npm run db:seed",
+    "icons": "node apps/web/scripts/generate-icons.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

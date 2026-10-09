@@ -1,0 +1,215 @@
+// QuickBite data model.
+// NOTE: provider is SQLite for zero-setup local dev. To target PostgreSQL,
+// change provider to "postgresql" and point DATABASE_URL at your database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  role         String    @default("CUSTOMER") // CUSTOMER | OWNER | RIDER | ADMIN
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  addresses        Address[]
+  cart             Cart?
+  orders           Order[]      @relation("CustomerOrders")
+  riderProfile     RiderProfile?
+  ownedRestaurants Restaurant[]
+  reviews          Review[]
+  notifications    Notification[]
+}
+
+model Address {
+  id         String  @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String?
+  line1      String
+  line2      String?
+  city       String
+  postalCode String?
+  lat        Float?
+  lng        Float?
+  isDefault  Boolean @default(false)
+  orders     Order[]
+}
+
+model Restaurant {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  name        String
+  description String?
+  imageUrl    String?
+  address     String?
+  lat         Float?
+  lng         Float?
+  rating      Float    @default(0)
+  isOpen      Boolean  @default(true)
+  deliveryFee Float    @default(0)
+  minOrder    Float    @default(0)
+  etaMinutes  Int      @default(30)
+  createdAt   DateTime @default(now())
+
+  categories Category[]
+  menuItems  MenuItem[]
+  orders     Order[]
+}
+
+model Category {
+  id           String      @id @default(cuid())
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  sortOrder    Int         @default(0)
+  menuItems    MenuItem[]
+}
+
+model MenuItem {
+  id           String      @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String?
+  category     Category?   @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String?
+  price        Float
+  imageUrl     String?
+  emoji        String?
+  isAvailable  Boolean     @default(true)
+  tags         String      @default("") // comma-separated for SQLite
+  cartItems    CartItem[]
+}
+
+model Cart {
+  id           String     @id @default(cuid())
+  userId       String     @unique
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String?
+  items        CartItem[]
+  updatedAt    DateTime   @updatedAt
+}
+
+model CartItem {
+  id         String   @id @default(cuid())
+  cartId     String
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  unitPrice  Float
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  customerId    String
+  customer      User          @relation("CustomerOrders", fields: [customerId], references: [id])
+  restaurantId  String
+  restaurant    Restaurant    @relation(fields: [restaurantId], references: [id])
+  riderId       String?
+  rider         RiderProfile? @relation(fields: [riderId], references: [id])
+  addressId     String?
+  address       Address?      @relation(fields: [addressId], references: [id])
+  status        String        @default("PENDING")
+  subtotal      Float
+  deliveryFee   Float
+  tax           Float
+  discount      Float         @default(0)
+  total         Float
+  paymentStatus String        @default("PENDING")
+  paymentMethod String
+  notes         String?
+  placedAt      DateTime      @default(now())
+  deliveredAt   DateTime?
+
+  items         OrderItem[]
+  payment       Payment?
+  statusHistory StatusEvent[]
+  review        Review?
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId   String?
+  nameSnapshot String
+  quantity     Int
+  unitPrice    Float
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  orderId     String   @unique
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider    String
+  providerRef String?
+  amount      Float
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+}
+
+model StatusEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model RiderProfile {
+  id         String  @id @default(cuid())
+  userId     String  @unique
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle    String?
+  isAvailable Boolean @default(true)
+  currentLat Float?
+  currentLng Float?
+  orders     Order[]
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  orderId      String   @unique
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  restaurantId String
+  rating       Int
+  comment      String?
+  createdAt    DateTime @default(now())
+}
+
+model Coupon {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  type       String // FLAT | PERCENT
+  value      Float
+  minOrder   Float     @default(0)
+  expiresAt  DateTime?
+  usageLimit Int?
+  usedCount  Int       @default(0)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  payload   String // JSON
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

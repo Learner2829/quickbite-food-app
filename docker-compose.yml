@@ -1,0 +1,31 @@
+# Optional infrastructure for running QuickBite against real services.
+# Local development works without this file (SQLite + mock payments).
+#
+#   docker compose up -d
+#
+# Then set in apps/api/.env:
+#   DATABASE_URL="postgresql://quickbite:quickbite@localhost:5432/quickbite?schema=public"
+#   REDIS_URL="redis://localhost:6379"
+# and switch the Prisma datasource provider to "postgresql".
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quickbite
+      POSTGRES_PASSWORD: quickbite
+      POSTGRES_DB: quickbite
+    ports:
+      - "5432:5432"
+    volumes:
+      - quickbite_pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+volumes:
+  quickbite_pg:
