@@ -16,7 +16,11 @@ export function ItemCard({ item, onAdd, onOpen }: Props) {
         onClick={() => onOpen(item)}
         aria-label={`View ${item.name}`}
       >
-        {item.emoji ?? "🍽️"}
+        {item.imageUrl ? (
+          <img className="item-card__img" src={item.imageUrl} alt={item.name} loading="lazy" />
+        ) : (
+          <span className="item-card__emoji">{item.emoji ?? "🍽️"}</span>
+        )}
       </button>
 
       <div className="item-card__body">

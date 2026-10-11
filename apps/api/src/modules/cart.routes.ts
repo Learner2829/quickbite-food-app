@@ -30,6 +30,7 @@ function serializeCart(cart: CartWithItems | null) {
     unitPrice: item.unitPrice,
     name: item.menuItem.name,
     emoji: item.menuItem.emoji,
+    imageUrl: item.menuItem.imageUrl,
     isAvailable: item.menuItem.isAvailable,
     lineTotal: round2(item.unitPrice * item.quantity)
   }));

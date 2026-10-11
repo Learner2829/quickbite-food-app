@@ -19,7 +19,13 @@ export function ItemModal({ item, onClose, onAdd }: Props) {
           ×
         </button>
 
-        <div className="modal__media">{item.emoji ?? "🍽️"}</div>
+        <div className="modal__media">
+          {item.imageUrl ? (
+            <img className="modal__img" src={item.imageUrl} alt={item.name} />
+          ) : (
+            item.emoji ?? "🍽️"
+          )}
+        </div>
 
         <div className="modal__content">
           <h2>{item.name}</h2>

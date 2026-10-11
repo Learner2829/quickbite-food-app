@@ -48,6 +48,7 @@ export interface MenuItem {
   name: string;
   description?: string | null;
   price: number;
+  imageUrl?: string | null;
   emoji?: string | null;
   isAvailable: boolean;
   tags?: string;
@@ -64,6 +65,7 @@ export interface CartItem {
   quantity: number;
   unitPrice: number;
   name: string;
+  imageUrl?: string | null;
   emoji?: string | null;
   isAvailable: boolean;
   lineTotal: number;

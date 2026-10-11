@@ -17,8 +17,8 @@ const PORTALS: PortalOption[] = [
   {
     id: "USER",
     label: "User",
-    icon: "🍔",
-    tagline: "Order food & track deliveries",
+    icon: "🐟",
+    tagline: "Order seafood & track deliveries",
     demoEmail: "customer@quickbite.dev",
     demoName: "Priyanka Mehta"
   },
@@ -91,7 +91,7 @@ export function Login() {
     <div className={`auth auth--${portal.toLowerCase()}`}>
       <div className={`card auth__card auth__card--${portal.toLowerCase()}`}>
         <Link className="brand brand--center" to="/">
-          <span className="brand__logo">🍔</span>
+          <span className="brand__logo">🐟</span>
           <span className="brand__name">QuickBite</span>
         </Link>
 

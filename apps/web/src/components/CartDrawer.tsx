@@ -32,7 +32,13 @@ export function CartDrawer() {
 
           {items.map((item) => (
             <div className="cart-line" key={item.id}>
-              <span className="cart-line__emoji">{item.emoji ?? "🍽️"}</span>
+              <span className="cart-line__emoji">
+                {item.imageUrl ? (
+                  <img className="cart-line__img" src={item.imageUrl} alt={item.name} loading="lazy" />
+                ) : (
+                  item.emoji ?? "🍽️"
+                )}
+              </span>
               <div className="cart-line__info">
                 <span className="cart-line__name">{item.name}</span>
                 <span className="cart-line__price">{money(item.unitPrice)}</span>
