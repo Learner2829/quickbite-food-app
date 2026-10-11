@@ -19,7 +19,7 @@ export default defineConfig({
       manifest: {
         name: "QuickBite — Food Delivery",
         short_name: "QuickBite",
-        description: "Order food from local restaurants and track delivery to your door.",
+        description: "Fresh fish and seafood from Ahmedabad's best markets, delivered to your door.",
         theme_color: "#ff5a1f",
         background_color: "#f7f7f5",
         display: "standalone",
